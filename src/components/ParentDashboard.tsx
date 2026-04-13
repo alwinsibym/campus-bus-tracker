@@ -6,7 +6,7 @@ import MapComponent from './MapComponent';
 import { useBus } from '../context/BusContext';
 
 const ParentDashboard = () => {
-  const { alerts, trip } = useBus();
+  const { alerts, trip, eta } = useBus();
 
   return (
     <DashboardLayout role="parent" title="Parent Tracking Portal">
@@ -26,7 +26,7 @@ const ParentDashboard = () => {
               <div className="stat-content">
                 <p className="stat-title">Estimated Arrival (Home)</p>
                 <h3 className="stat-value" style={{ color: 'var(--success)' }}>
-                   {trip.status === 'running' ? '18 Mins' : 'In Depot'}
+                   {trip.status === 'running' ? eta : 'In Depot'}
                 </h3>
               </div>
             </div>

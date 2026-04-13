@@ -56,7 +56,7 @@ const Profile = () => {
                  </div>
                  <div className="field">
                     <label>EMAIL ADDRESS</label>
-                    <input name="emailId" disabled={!isEditing} value={formData.emailId} onChange={handleChange} />
+                    <input name="email" disabled={!isEditing} value={formData.email} onChange={handleChange} />
                     <Mail className="field-icon" size={16} />
                  </div>
                  <div className="field">

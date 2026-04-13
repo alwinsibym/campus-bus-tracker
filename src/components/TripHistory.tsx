@@ -1,11 +1,15 @@
+import { useState } from 'react';
 import { 
   Calendar, Clock, Navigation, 
-  ArrowRight, Download, Filter, Search 
+  ArrowRight, Download, Filter, Search, Map
 } from 'lucide-react';
 import DashboardLayout from './DashboardLayout';
+import MapComponent from './MapComponent';
+import { useBus } from '../context/BusContext';
 import './TripHistory.css';
 
 const TripHistory = () => {
+  const { role } = useBus();
   const history = [
     { id: 'TRP-901', date: '2026-03-30', route: 'Campus Hub North', start: '08:30 AM', end: '09:15 AM', duration: '45m', driver: 'Rahul S.', status: 'Completed' },
     { id: 'TRP-892', date: '2026-03-29', route: 'Science Block B', start: '05:15 PM', end: '06:00 PM', duration: '45m', driver: 'Rahul S.', status: 'Completed' },
@@ -14,8 +18,10 @@ const TripHistory = () => {
     { id: 'TRP-855', date: '2026-03-26', route: 'Campus Hub North', start: '08:25 AM', end: '09:20 AM', duration: '55m', driver: 'Rahul S.', status: 'Delayed' },
   ];
 
+  const [selectedTrip, setSelectedTrip] = useState(history[0]);
+
   return (
-    <DashboardLayout role="student" title="Trip History & Archive">
+    <DashboardLayout role={role || 'admin'} title="Trip History & Archive">
       <div className="history-container animate-fade">
         
         {/* Analytics Summary */}
@@ -46,10 +52,18 @@ const TripHistory = () => {
            </div>
         </div>
 
-        {/* History List */}
-        <div className="history-list">
+        {/* Main Interface Grid */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem', marginTop: '1.5rem' }}>
+          
+          {/* History List */}
+          <div className="history-list">
            {history.map((trip, idx) => (
-             <div key={trip.id} className="history-card glass-panel hover-scale" style={{ animationDelay: `${idx * 0.1}s` }}>
+             <div 
+                key={trip.id} 
+                className={`history-card glass-panel hover-scale ${selectedTrip.id === trip.id ? 'active' : ''}`} 
+                onClick={() => setSelectedTrip(trip)}
+                style={{ animationDelay: `${idx * 0.1}s`, cursor: 'pointer', border: selectedTrip.id === trip.id ? '2px solid var(--primary)' : '1px solid rgba(255,255,255,0.2)' }}
+             >
                 <div className="card-main">
                    <div className="trip-id-box">
                       <Navigation size={20} color="var(--primary)" />
@@ -101,6 +115,33 @@ const TripHistory = () => {
                 </div>
              </div>
            ))}
+         </div>
+
+          {/* Map Replay Panel */}
+          <div className="glass-panel" style={{ padding: '2rem', display: 'flex', flexDirection: 'column' }}>
+             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                <h3 style={{ fontWeight: 800 }}>Route Replay: {selectedTrip.id}</h3>
+                <span className="badge badge-info" style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                   <Map size={14} /> GPS ARCHIVE
+                </span>
+             </div>
+             <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem', fontSize: '0.875rem' }}>
+                Verified Path Adherence • Driver: {selectedTrip.driver}
+             </p>
+             <MapComponent 
+                location={{ lat: 12.9716 + (Math.random() * 0.01), lng: 77.5946 + (Math.random() * 0.01) }} 
+                title={`Archived Route: ${selectedTrip.id}`} 
+                zoom={14} 
+             />
+             <div style={{ marginTop: '1.5rem', background: '#f8fafc', padding: '1rem', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+               <h4 style={{ fontWeight: 800, fontSize: '0.875rem', marginBottom: '0.5rem' }}>System Audit Check</h4>
+               <ul style={{ fontSize: '0.75rem', color: 'var(--text-muted)', paddingLeft: '1rem' }}>
+                 <li>Bi-directional Attendance: 100% Match</li>
+                 <li>Speed Limit Violations: None</li>
+                 <li>Route Deviations: 0 km</li>
+               </ul>
+             </div>
+          </div>
         </div>
       </div>
     </DashboardLayout>

@@ -1,4 +1,4 @@
-import React from 'react';
+
 import { useBus } from '../context/BusContext';
 import { User, Armchair, DoorOpen } from 'lucide-react';
 import './BusSeating.css';

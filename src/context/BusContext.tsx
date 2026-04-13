@@ -37,6 +37,10 @@ interface UserProfile {
   emergencyContactName: string;
   emergencyContactNumber: string;
   address: string;
+  parentName?: string;
+  parentNumber?: string;
+  relativeName?: string;
+  relativeNumber?: string;
 }
 
 interface Trip {
@@ -59,7 +63,9 @@ interface BusContextType {
   alerts: Alert[];
   addAlert: (type: Alert['type'], message: string) => void;
   boardStudent: () => void;
+  deboardStudent: () => void;
   availableSeats: number;
+  eta: string;
   profile: UserProfile;
   updateProfile: (data: UserProfile) => void;
   buses: Bus[];
@@ -87,6 +93,7 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     status: 'idle',
     currentLocation: { lat: 12.9716, lng: 77.5946 }
   });
+  const [eta, setEta] = useState<string>('Not Started');
 
   const [profile, setProfile] = useState<UserProfile>({
     email: 'user@college.net',
@@ -113,7 +120,7 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (alertData) setAlerts(alertData.map(a => ({ id: a.id, type: a.type, message: a.message, timestamp: a.created_at })));
 
       // Fetch Trip
-      const { data: tripData } = await supabase.from('trips').select('*').eq('status', 'running').single();
+      const { data: tripData } = await supabase.from('trips').select('*').eq('status', 'running').maybeSingle();
       if (tripData) setTrip({ id: tripData.id, busId: tripData.bus_id, startTime: tripData.start_time, endTime: tripData.end_time, status: tripData.status, currentLocation: { lat: tripData.current_lat, lng: tripData.current_lng } });
     };
 
@@ -150,15 +157,24 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const { data } = await supabase.from('trips').insert({ bus_id: busId, status: 'running', start_time: new Date() }).select().single();
     if (data) {
       setTrip({ id: data.id, busId: data.bus_id, startTime: data.start_time, endTime: null, status: 'running', currentLocation: { lat: 12.9716, lng: 77.5946 } });
+      setEta('Calculating...');
       addAlert('general', 'Bus journey has commenced!');
     }
   };
 
   const stopTrip = async () => {
+    const studentsRemaining = seats.filter(s => s.type === 'seat' && s.isOccupied).length;
+    
+    if (studentsRemaining > 0) {
+       addAlert('general', `CRITICAL: Trip ended with ${studentsRemaining} student(s) still logged on the bus!`);
+    } else {
+       addAlert('general', 'Bus journey completed safely. All students deboarded.');
+    }
+
     if (trip.id) {
        await supabase.from('trips').update({ status: 'completed', end_time: new Date() }).eq('id', trip.id);
        setTrip(prev => ({ ...prev, status: 'idle' }));
-       addAlert('general', 'Bus journey completed safely.');
+       setEta('Trip Ended');
     }
   };
 
@@ -169,6 +185,11 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const boardStudent = () => {
     const firstAvailable = seats.find(s => s.type === 'seat' && !s.isOccupied);
     if (firstAvailable) toggleSeat(firstAvailable.id);
+  };
+
+  const deboardStudent = () => {
+    const lastOccupied = [...seats].reverse().find(s => s.type === 'seat' && s.isOccupied);
+    if (lastOccupied) toggleSeat(lastOccupied.id);
   };
 
   const addAlert = async (type: Alert['type'], message: string) => {
@@ -191,6 +212,12 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ];
       interval = setInterval(async () => {
          const nextLoc = simulationRoute[idx % simulationRoute.length];
+         
+         // Basic ETA Calculation (Mock based on nodes left)
+         const nodesLeft = simulationRoute.length - (idx % simulationRoute.length) - 1;
+         if (nodesLeft === 0) setEta('Arriving Now');
+         else setEta(`${Math.max(1, nodesLeft * 4)} Mins`);
+
          await supabase.from('trips').update({ current_lat: nextLoc.lat, current_lng: nextLoc.lng }).eq('id', trip.id);
          idx++;
       }, 5000); // Sync to DB every 5 seconds for simulation
@@ -201,8 +228,8 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   return (
     <BusContext.Provider value={{ 
       role, setRole, trip, startTrip, stopTrip, 
-      seats, toggleSeat, alerts, addAlert, boardStudent,
-      availableSeats, profile, updateProfile, buses, addBus
+      seats, toggleSeat, alerts, addAlert, boardStudent, deboardStudent,
+      availableSeats, eta, profile, updateProfile, buses, addBus
     }}>
       {children}
     </BusContext.Provider>

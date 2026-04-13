@@ -1,4 +1,4 @@
-import React from 'react';
+
 import { 
   Navigation, Clock, Users, ShieldCheck, 
   MapPin, Bell, AlertCircle
@@ -9,7 +9,7 @@ import BusSeating from './BusSeating';
 import { useBus } from '../context/BusContext';
 
 const StudentDashboard = () => {
-  const { trip, availableSeats, alerts } = useBus();
+  const { trip, availableSeats, alerts, eta } = useBus();
 
   return (
     <DashboardLayout role="student" title="Student Commute Portal">
@@ -33,7 +33,7 @@ const StudentDashboard = () => {
             <div className="stat-pill" style={{ background: 'white', padding: '1rem 1.5rem', borderRadius: '16px', border: '1px solid #e2e8f0', textAlign: 'center', minWidth: '120px' }}>
               <Clock size={18} color="var(--primary)" style={{ marginBottom: '0.5rem' }} />
               <p style={{ fontSize: '0.625rem', fontWeight: 800, color: 'var(--text-muted)' }}>EST. ARRIVAL</p>
-              <h4 style={{ fontWeight: 900 }}>12 Mins</h4>
+              <h4 style={{ fontWeight: 900 }}>{trip.status === 'running' ? eta : 'N/A'}</h4>
             </div>
             <div className="stat-pill" style={{ background: 'white', padding: '1rem 1.5rem', borderRadius: '16px', border: '1px solid #e2e8f0', textAlign: 'center', minWidth: '120px' }}>
               <Users size={18} color="var(--success)" style={{ marginBottom: '0.5rem' }} />

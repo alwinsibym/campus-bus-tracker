@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { 
-  Play, Square, UserPlus, AlertTriangle, 
+  Play, Square, UserPlus, UserMinus, AlertTriangle, 
   Clock, Navigation, CheckCircle2
 } from 'lucide-react';
 import DashboardLayout from './DashboardLayout';
@@ -8,7 +8,7 @@ import MapComponent from './MapComponent';
 import { useBus } from '../context/BusContext';
 
 const DriverDashboard = () => {
-  const { trip, startTrip, stopTrip, boardStudent, addAlert, availableSeats } = useBus();
+  const { trip, startTrip, stopTrip, boardStudent, deboardStudent, addAlert, availableSeats } = useBus();
   const [timer, setTimer] = useState('00:00:00');
 
   useEffect(() => {
@@ -91,7 +91,15 @@ const DriverDashboard = () => {
               style={{ flex: 1, height: '4rem', fontSize: '1.25rem' }}
               disabled={trip.status !== 'running' || availableSeats === 0}
             >
-              <UserPlus size={24} /> Board Student
+              <UserPlus size={24} /> Board
+            </button>
+            <button 
+              onClick={deboardStudent} 
+              className="btn" 
+              style={{ flex: 1, height: '4rem', fontSize: '1.25rem', background: '#f1f5f9', color: 'var(--text-primary)' }}
+              disabled={trip.status !== 'running' || availableSeats === 40}
+            >
+              <UserMinus size={24} /> Deboard
             </button>
           </div>
         </div>
@@ -112,6 +120,9 @@ const DriverDashboard = () => {
               </button>
               <button onClick={() => handleAlert('general', 'Emergency maintenance in progress.')} className="btn" style={{ background: '#eff6ff', color: '#1e40af', height: '3.5rem' }}>
                 <AlertTriangle size={18} /> Maintenance
+              </button>
+              <button onClick={() => handleAlert('general', 'EMERGENCY: SOS Alert Triggered! Immediate Assistance Required.')} className="btn" style={{ background: '#ef4444', color: 'white', height: '3.5rem', gridColumn: 'span 2' }}>
+                <AlertTriangle size={18} /> EMERGENCY SOS
               </button>
             </div>
           </div>

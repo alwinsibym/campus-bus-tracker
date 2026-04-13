@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { 
-  Bus, Search, 
+  Search, 
   Filter, Plus, Download, MoreVertical,
   Activity, MapPin, Mail, Phone, ArrowUpRight
 } from 'lucide-react';
