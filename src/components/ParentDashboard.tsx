@@ -6,7 +6,7 @@ import MapComponent from './MapComponent';
 import { useBus } from '../context/BusContext';
 
 const ParentDashboard = () => {
-  const { alerts, trip, eta, profile } = useBus();
+  const { alerts, trip } = useBus();
 
   return (
     <DashboardLayout role="parent" title="Parent Tracking Portal">

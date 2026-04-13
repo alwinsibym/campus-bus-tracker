@@ -65,9 +65,6 @@ interface BusContextType {
   boardStudent: () => void;
   deboardStudent: () => void;
   availableSeats: number;
-  eta: string;
-  isOffline: boolean;
-  offlineQueueCount: number;
   profile: UserProfile;
   updateProfile: (data: UserProfile) => void;
   buses: Bus[];
@@ -94,12 +91,6 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     endTime: null,
     status: 'idle',
     currentLocation: { lat: 12.9716, lng: 77.5946 }
-  });
-  const [eta, setEta] = useState<string>('Not Started');
-  const [isOffline, setIsOffline] = useState<boolean>(!navigator.onLine);
-  const [offlineQueueCount, setOfflineQueueCount] = useState<number>(() => {
-    const queue = localStorage.getItem('busOfflineQueue');
-    return queue ? JSON.parse(queue).length : 0;
   });
 
   const [profile, setProfile] = useState<UserProfile>({
@@ -273,9 +264,8 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   return (
     <BusContext.Provider value={{ 
       role, setRole, trip, startTrip, stopTrip, 
-      seats, toggleSeat, alerts, addAlert, boardStudent, deboardStudent,
-      availableSeats, eta, profile, updateProfile, buses, addBus,
-      isOffline, offlineQueueCount
+      seats, toggleSeat, alerts, addAlert, boardStudent,
+      availableSeats, profile, updateProfile, buses, addBus
     }}>
       {children}
     </BusContext.Provider>

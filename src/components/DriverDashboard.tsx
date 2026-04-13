@@ -1,14 +1,14 @@
 import { useState, useEffect } from 'react';
 import { 
-  Play, Square, UserPlus, UserMinus, AlertTriangle, 
-  Clock, Navigation, CheckCircle2, CloudOff
+  Play, Square, UserPlus, AlertTriangle, 
+  Clock, Navigation, CheckCircle2
 } from 'lucide-react';
 import DashboardLayout from './DashboardLayout';
 import MapComponent from './MapComponent';
 import { useBus } from '../context/BusContext';
 
 const DriverDashboard = () => {
-  const { trip, startTrip, stopTrip, boardStudent, deboardStudent, addAlert, availableSeats, isOffline, offlineQueueCount } = useBus();
+  const { trip, startTrip, stopTrip, boardStudent, addAlert, availableSeats } = useBus();
   const [timer, setTimer] = useState('00:00:00');
 
   useEffect(() => {
