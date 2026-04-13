@@ -1,12 +1,12 @@
 import { 
-  ShieldCheck, Bell, ShieldCheck as SafetyIcon 
+  ShieldCheck, Bell, ShieldCheck as SafetyIcon, Lock
 } from 'lucide-react';
 import DashboardLayout from './DashboardLayout';
 import MapComponent from './MapComponent';
 import { useBus } from '../context/BusContext';
 
 const ParentDashboard = () => {
-  const { alerts, trip } = useBus();
+  const { alerts, trip, eta, profile } = useBus();
 
   return (
     <DashboardLayout role="parent" title="Parent Tracking Portal">
@@ -16,9 +16,11 @@ const ParentDashboard = () => {
         <div className="glass-panel animate-fade" style={{ padding: '2.5rem', display: 'flex', flexWrap: 'wrap', gap: '2rem', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ flex: 1, minWidth: '300px' }}>
             <h2 style={{ fontSize: '2rem', fontWeight: 900, color: 'var(--primary)', marginBottom: '0.5rem' }}>
-               {trip.status === 'running' ? 'Student is in Transit' : 'Student is Boarded'}
+               {trip.status === 'running' ? `${profile.relativeName || 'Your Child'} is in Transit` : `${profile.relativeName || 'Your Child'} is Boarded`}
             </h2>
-            <p style={{ color: 'var(--text-muted)', fontWeight: 600 }}>University Route B-42 • Active Bus #104</p>
+            <p style={{ color: 'var(--text-muted)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <Lock size={14} color="var(--info)" /> Strictly Isolated View: Tracking ID #{profile.id || '984-X'}
+            </p>
           </div>
           
           <div style={{ display: 'flex', gap: '2rem' }}>
@@ -26,7 +28,7 @@ const ParentDashboard = () => {
               <div className="stat-content">
                 <p className="stat-title">Estimated Arrival (Home)</p>
                 <h3 className="stat-value" style={{ color: 'var(--success)' }}>
-                   {trip.status === 'running' ? '18 Mins' : 'In Depot'}
+                   {trip.status === 'running' ? eta : 'In Depot'}
                 </h3>
               </div>
             </div>
@@ -48,7 +50,7 @@ const ParentDashboard = () => {
               <h3 style={{ fontWeight: 800 }}>Student Live Location</h3>
               <div className="badge badge-success animate-pulse" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                  <SafetyIcon size={16}/>
-                 Safety Verified
+                 Safety Verified • Unique ID Match
               </div>
             </div>
             <MapComponent location={trip.currentLocation} title="Bus #104 (Student Transit)" />

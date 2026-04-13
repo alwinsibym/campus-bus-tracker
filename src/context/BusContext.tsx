@@ -37,6 +37,10 @@ interface UserProfile {
   emergencyContactName: string;
   emergencyContactNumber: string;
   address: string;
+  parentName?: string;
+  parentNumber?: string;
+  relativeName?: string;
+  relativeNumber?: string;
 }
 
 interface Trip {
@@ -59,7 +63,11 @@ interface BusContextType {
   alerts: Alert[];
   addAlert: (type: Alert['type'], message: string) => void;
   boardStudent: () => void;
+  deboardStudent: () => void;
   availableSeats: number;
+  eta: string;
+  isOffline: boolean;
+  offlineQueueCount: number;
   profile: UserProfile;
   updateProfile: (data: UserProfile) => void;
   buses: Bus[];
@@ -87,6 +95,12 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     status: 'idle',
     currentLocation: { lat: 12.9716, lng: 77.5946 }
   });
+  const [eta, setEta] = useState<string>('Not Started');
+  const [isOffline, setIsOffline] = useState<boolean>(!navigator.onLine);
+  const [offlineQueueCount, setOfflineQueueCount] = useState<number>(() => {
+    const queue = localStorage.getItem('busOfflineQueue');
+    return queue ? JSON.parse(queue).length : 0;
+  });
 
   const [profile, setProfile] = useState<UserProfile>({
     email: 'user@college.net',
@@ -113,7 +127,7 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (alertData) setAlerts(alertData.map(a => ({ id: a.id, type: a.type, message: a.message, timestamp: a.created_at })));
 
       // Fetch Trip
-      const { data: tripData } = await supabase.from('trips').select('*').eq('status', 'running').single();
+      const { data: tripData } = await supabase.from('trips').select('*').eq('status', 'running').maybeSingle();
       if (tripData) setTrip({ id: tripData.id, busId: tripData.bus_id, startTime: tripData.start_time, endTime: tripData.end_time, status: tripData.status, currentLocation: { lat: tripData.current_lat, lng: tripData.current_lng } });
     };
 
@@ -134,9 +148,36 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       })
       .subscribe();
 
+    // 3. Offline Capabilities & Sync
+    const handleOnline = async () => {
+      setIsOffline(false);
+      const queue = localStorage.getItem('busOfflineQueue');
+      if (queue) {
+        const parsedQueue = JSON.parse(queue);
+        if (parsedQueue.length > 0) {
+          // Perform bulk sync
+          try {
+            await supabase.from('notifications').insert(parsedQueue.map((q: any) => ({ type: q.type, message: q.message })));
+            localStorage.removeItem('busOfflineQueue');
+            setOfflineQueueCount(0);
+            supabase.from('notifications').insert({ type: 'general', message: `SYSTEM RECOVERED: Synced ${parsedQueue.length} offline cached logs.` }).then();
+          } catch(err) {
+            console.error('Failed to sync offline queue', err);
+          }
+        }
+      }
+    };
+
+    const handleOffline = () => setIsOffline(true);
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
     return () => {
       supabase.removeChannel(tripSubscription);
       supabase.removeChannel(alertSubscription);
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
     };
   }, []);
 
@@ -150,15 +191,24 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const { data } = await supabase.from('trips').insert({ bus_id: busId, status: 'running', start_time: new Date() }).select().single();
     if (data) {
       setTrip({ id: data.id, busId: data.bus_id, startTime: data.start_time, endTime: null, status: 'running', currentLocation: { lat: 12.9716, lng: 77.5946 } });
+      setEta('Calculating...');
       addAlert('general', 'Bus journey has commenced!');
     }
   };
 
   const stopTrip = async () => {
+    const studentsRemaining = seats.filter(s => s.type === 'seat' && s.isOccupied).length;
+    
+    if (studentsRemaining > 0) {
+       addAlert('general', `CRITICAL: Trip ended with ${studentsRemaining} student(s) still logged on the bus!`);
+    } else {
+       addAlert('general', 'Bus journey completed safely. All students deboarded.');
+    }
+
     if (trip.id) {
        await supabase.from('trips').update({ status: 'completed', end_time: new Date() }).eq('id', trip.id);
        setTrip(prev => ({ ...prev, status: 'idle' }));
-       addAlert('general', 'Bus journey completed safely.');
+       setEta('Trip Ended');
     }
   };
 
@@ -171,8 +221,24 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (firstAvailable) toggleSeat(firstAvailable.id);
   };
 
+  const deboardStudent = () => {
+    const lastOccupied = [...seats].reverse().find(s => s.type === 'seat' && s.isOccupied);
+    if (lastOccupied) toggleSeat(lastOccupied.id);
+  };
+
   const addAlert = async (type: Alert['type'], message: string) => {
-    await supabase.from('notifications').insert({ type, message });
+    if (isOffline) {
+      // Cache alert to offline queue
+      const existingQuery = localStorage.getItem('busOfflineQueue');
+      const queue = existingQuery ? JSON.parse(existingQuery) : [];
+      queue.push({ type, message, timestamp: new Date() });
+      localStorage.setItem('busOfflineQueue', JSON.stringify(queue));
+      setOfflineQueueCount(queue.length);
+      // Optimistically update local UI
+      setAlerts(prev => [{ id: Date.now().toString(), type, message, timestamp: new Date() }, ...prev].slice(0, 5));
+    } else {
+      await supabase.from('notifications').insert({ type, message });
+    }
   };
 
   const updateProfile = (data: UserProfile) => setProfile(data);
@@ -191,6 +257,12 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ];
       interval = setInterval(async () => {
          const nextLoc = simulationRoute[idx % simulationRoute.length];
+         
+         // Basic ETA Calculation (Mock based on nodes left)
+         const nodesLeft = simulationRoute.length - (idx % simulationRoute.length) - 1;
+         if (nodesLeft === 0) setEta('Arriving Now');
+         else setEta(`${Math.max(1, nodesLeft * 4)} Mins`);
+
          await supabase.from('trips').update({ current_lat: nextLoc.lat, current_lng: nextLoc.lng }).eq('id', trip.id);
          idx++;
       }, 5000); // Sync to DB every 5 seconds for simulation
@@ -201,8 +273,9 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   return (
     <BusContext.Provider value={{ 
       role, setRole, trip, startTrip, stopTrip, 
-      seats, toggleSeat, alerts, addAlert, boardStudent,
-      availableSeats, profile, updateProfile, buses, addBus
+      seats, toggleSeat, alerts, addAlert, boardStudent, deboardStudent,
+      availableSeats, eta, profile, updateProfile, buses, addBus,
+      isOffline, offlineQueueCount
     }}>
       {children}
     </BusContext.Provider>

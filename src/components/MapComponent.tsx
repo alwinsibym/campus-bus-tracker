@@ -25,6 +25,7 @@ const MapComponent = ({ location, title = "Bus Position", zoom = 15 }: MapCompon
         googleMapRef.current = new window.google.maps.Map(mapRef.current, {
           center,
           zoom,
+          mapId: "DEMO_MAP_ID",
           styles: [
             {
               "featureType": "poi",
@@ -34,20 +35,15 @@ const MapComponent = ({ location, title = "Bus Position", zoom = 15 }: MapCompon
         });
 
         // Add Marker
-        markerRef.current = new window.google.maps.Marker({
+        const parser = new DOMParser();
+        const svgString = `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24"><path fill="#1e3a8a" stroke="#ffffff" stroke-width="2" d="M12,2C8.13,2,5,5.13,5,9c0,5.25,7,13,7,13s7-7.75,7-13C19,5.13,15.87,2,12,2z"/></svg>`;
+        const pinSvg = parser.parseFromString(svgString, "image/svg+xml").documentElement;
+
+        markerRef.current = new window.google.maps.marker.AdvancedMarkerElement({
           position: center,
           map: googleMapRef.current,
           title: title,
-          animation: window.google.maps.Animation.DROP,
-          icon: {
-            path: "M12,2C8.13,2,5,5.13,5,9c0,5.25,7,13,7,13s7-7.75,7-13C19,5.13,15.87,2,12,2z",
-            fillColor: "#1e3a8a",
-            fillOpacity: 1,
-            strokeWeight: 2,
-            strokeColor: "#ffffff",
-            scale: 1.5,
-            anchor: new window.google.maps.Point(12, 22),
-          }
+          content: pinSvg
         });
     }
   }, []);
@@ -56,7 +52,7 @@ const MapComponent = ({ location, title = "Bus Position", zoom = 15 }: MapCompon
     if (googleMapRef.current && markerRef.current) {
         const center = { lat: location.lat, lng: location.lng };
         googleMapRef.current.panTo(center);
-        markerRef.current.setPosition(center);
+        markerRef.current.position = center;
     }
   }, [location]);
 

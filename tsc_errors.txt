@@ -1,0 +1,8 @@
+src/components/AdminManagement.tsx(3,3): error TS6133: 'Bus' is declared but its value is never read.
+src/components/BusSeating.tsx(1,1): error TS6133: 'React' is declared but its value is never read.
+src/components/Profile.tsx(59,81): error TS2551: Property 'emailId' does not exist on type 'UserProfile'. Did you mean 'email'?
+src/components/Profile.tsx(103,88): error TS2339: Property 'parentName' does not exist on type 'UserProfile'.
+src/components/Profile.tsx(107,90): error TS2339: Property 'parentNumber' does not exist on type 'UserProfile'.
+src/components/Profile.tsx(114,90): error TS2339: Property 'relativeName' does not exist on type 'UserProfile'.
+src/components/Profile.tsx(118,92): error TS2339: Property 'relativeNumber' does not exist on type 'UserProfile'.
+src/components/StudentDashboard.tsx(1,1): error TS6133: 'React' is declared but its value is never read.
